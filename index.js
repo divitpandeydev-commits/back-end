@@ -5,6 +5,7 @@ require('dotenv').config();
 // 2. Import Express (and CORS, for the React frontend in Lecture 2)
 const express = require('express');
 const cors = require('cors');
+const { connectDB } = require('./db'); // optional MongoDB — see db.js
 
 // 3. Create the Express application
 const app = express();
@@ -85,7 +86,14 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Route not found', path: req.path });
 });
 
-// 15. Start the server — it keeps listening for incoming requests
-app.listen(port, () => {
+// 15. Start the server — it keeps listening for incoming requests.
+//     Connect to MongoDB first if MONGODB_URI is set; a failed
+//     connection is logged, not fatal, so the plain routes still work.
+app.listen(port, async () => {
   console.log(`Server running on port ${port}`);
+  try {
+    await connectDB();
+  } catch (err) {
+    console.log('MongoDB connection failed — running without a database:', err.message);
+  }
 });

@@ -134,6 +134,69 @@ useEffect(() => {
 Always handle the three states — data, loading, error — and always give list
 items a stable `key` (`key={joke.id}`) when rendering with `.map()`.
 
+## Mongoose models — e-commerce and hospital
+
+The notes' models live in `models/`, in the modular folder structure from
+the lecture:
+
+```
+models/
+├── ecommerce/
+│   ├── user.model.js       # User → users
+│   ├── category.model.js   # Category → categories
+│   ├── product.model.js    # Product → products
+│   └── order.model.js      # Order → orders (+ embedded orderItems)
+└── hospital-management/
+    ├── hospital.model.js       # Hospital → hospitals
+    ├── doctor.model.js         # Doctor → doctors
+    ├── patient.model.js        # Patient → patients
+    └── medical_record.model.js # MedicalRecord → medicalrecords
+```
+
+- **Schema vs Model:** a Schema is the blueprint (fields, types, rules like
+  `required`, `unique`, `enum`, `default`, `lowercase`, `timestamps`).
+  A Model is built from a Schema and is what you use to insert, read, update
+  and delete documents. Mongoose turns the model name into a lowercase
+  plural collection name: `User` → `users`, `Category` → `categories`.
+- **Referencing:** `Product.category` and `Order.customer` store another
+  document's `ObjectId` with `ref: "Category"` / `ref: "User"`.
+  Use `.populate("category")` to replace the stored ID with the full
+  document. Referencing is for independent things (User, Product, Category,
+  Hospital, Doctor). A doctor's `worksIn` is an *array* of hospital
+  references — one doctor can work in many hospitals.
+- **Embedding:** `Order.orderItems` embeds a sub-schema inside the order —
+  the items belong to that order and are read with it.
+- **Price snapshot:** each order item also stores `productName` and
+  `priceAtPurchase`, so the order still shows what the customer actually
+  paid even if the seller later changes the product price.
+- **Passwords:** always store a hash, never plain text.
+- The notes use ES modules (`import`/`export`); this repo uses CommonJS
+  (`require`/`module.exports`) to match `index.js` — the schemas are the
+  same either way.
+
+### Connecting to MongoDB
+
+```bash
+cp .env.example .env   # then set your real MONGODB_URI in .env
+npm start
+```
+
+`db.js` connects only when `MONGODB_URI` is set. Without it, the server
+still starts and the plain routes work — it just logs
+"No MONGODB_URI set — running without a database connection."
+
+### Checking the models without a database
+
+Mongoose validation runs in memory, so this proves the schemas work with
+no MongoDB running:
+
+```bash
+npm test   # runs: node scripts/validate-models.js
+```
+
+It checks 14 things: valid/invalid users, lowercase emails, the gender
+enum, a valid order with 2 items, collection names, and timestamps.
+
 ## Deployment
 
 1. Push to GitHub (see the Git commands in this README's history, or the
@@ -150,7 +213,10 @@ items a stable `key` (`key={joke.id}`) when rendering with `.map()`.
 | File | What it is |
 | --- | --- |
 | `index.js` | The whole server: routes, JSON APIs, CORS, port, listen |
-| `package.json` | Project config, dependencies, `start` / `dev` scripts |
+| `db.js` | Optional MongoDB connection (only when `MONGODB_URI` is set) |
+| `models/` | Mongoose schemas: e-commerce (User, Category, Product, Order) and hospital (Hospital, Doctor, Patient, MedicalRecord) |
+| `scripts/validate-models.js` | Offline model checks — run with `npm test`, no database needed |
+| `package.json` | Project config, dependencies, `start` / `dev` / `test` scripts |
 | `package-lock.json` | Exact dependency versions for consistent installs |
 | `.env.example` | Example config — copy to `.env`, never commit a real `.env` |
 | `.gitignore` | Tells Git to ignore `node_modules` and `.env` |
